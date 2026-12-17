@@ -99,7 +99,7 @@ describe('FeedPage', () => {
 
     renderFeedPage();
 
-    expect(await screen.findByText('No articles items found.')).toBeInTheDocument();
+    expect(await screen.findByText('No articles match the selected time range or category.')).toBeInTheDocument();
   });
 
   it('filters by category and keeps all category choices available', async () => {

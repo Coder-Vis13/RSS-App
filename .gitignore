@@ -61,3 +61,8 @@ Backend/coverage/
 Frontend/.vite/
 Frontend/.cache/
 Backend/.cache/
+
+# ------------------
+# Personal notes (never commit)
+# ------------------
+interview_prep/
