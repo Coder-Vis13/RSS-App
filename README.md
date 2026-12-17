@@ -1,5 +1,7 @@
 # ReadArchive
 
+[![CI](https://github.com/Coder-Vis13/RSS-App/actions/workflows/ci.yml/badge.svg)](https://github.com/Coder-Vis13/RSS-App/actions/workflows/ci.yml)
+
 **Follow the websites, blogs, podcasts, and YouTube channels you care about—all in one reading feed.**
 
 **Live app:** [Open ReadArchive](https://rss-app-delta.vercel.app/)
