@@ -1,5 +1,6 @@
 //container - all logic, owns its own data
 
+import { formatDate } from "@/lib/formatDate";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { Bookmark } from "lucide-react";
 import { Button } from "../components/ui/button";
@@ -284,7 +285,7 @@ export default function FeedPage() {
 
                       <p className="text-xs text-gray-500 mt-4">
                         {item.source_name} •{" "}
-                        {new Date(item.pub_date).toLocaleDateString()}
+                        {formatDate(item.pub_date)}
                       </p>
                     </div>
 

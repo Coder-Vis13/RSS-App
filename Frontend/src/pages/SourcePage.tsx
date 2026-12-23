@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/formatDate";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useLocation } from "react-router-dom";
 import { Bookmark } from "lucide-react";
@@ -266,7 +267,7 @@ export default function SourcePage() {
                           )}
 
                           <p className="text-xs mt-4 text-(--text-light)">
-                            {new Date(item.pub_date).toLocaleDateString()}
+                            {formatDate(item.pub_date)}
                           </p>
                         </div>
 

@@ -17,7 +17,6 @@ import {
   SiNodedotjs,
   SiExpress,
   SiPostgresql,
-  SiSupabase,
 } from "react-icons/si";
 
 export default function App() {
@@ -190,14 +189,13 @@ export default function App() {
           </p>
           <div
             className="mt-4 flex flex-wrap items-center justify-center gap-7 text-(navyblue)"
-            aria-label="Built with TypeScript, React, Node.js, Express, PostgreSQL, and Supabase"
+            aria-label="Built with TypeScript, React, Node.js, Express, and PostgreSQL"
           >
             <SiTypescript aria-label="TypeScript" title="TypeScript" className="h-8 w-8" />
             <SiReact aria-label="React" title="React" className="h-8 w-8" />
             <SiNodedotjs aria-label="Node.js" title="Node.js" className="h-8 w-8" />
             <SiExpress aria-label="Express" title="Express" className="h-8 w-8" />
             <SiPostgresql aria-label="PostgreSQL" title="PostgreSQL" className="h-8 w-8" />
-            <SiSupabase aria-label="Supabase" title="Supabase" className="h-8 w-8" />
           </div>
         </div>
       </section>

@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/formatDate";
 import { useState, useEffect, useMemo } from "react";
 
 import {
@@ -210,7 +211,7 @@ export default function SavedPage() {
                         {item.pub_date && (
                           <p className="text-xs text-[var(--text-light)] mt-4">
                             {item.source_name} •{" "}
-                            {new Date(item.pub_date).toLocaleDateString()}
+                            {formatDate(item.pub_date)}
                           </p>
                         )}
                       </div>

@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/formatDate";
 import { useState, useEffect } from "react";
 import { readItems } from "../services/user.service";
 import { useLocation } from "react-router-dom";
@@ -198,7 +199,7 @@ export default function ReadPage() {
                         {item.pub_date && (
                           <p className="text-xs text-(--text-light) mt-4">
                             {item.source_name} •{" "}
-                            {new Date(item.pub_date).toLocaleDateString()}
+                            {formatDate(item.pub_date)}
                           </p>
                         )}
                       </div>

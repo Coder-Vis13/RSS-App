@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/formatDate";
 import { useEffect, useMemo, useState, useCallback } from "react";
 import {
   folderItems as getFolderItems,
@@ -277,7 +278,7 @@ export default function FolderPage() {
                       {item.pub_date && (
                         <p className="text-xs text-gray-500 mt-4">
                           {item.source_name} •{" "}
-                          {new Date(item.pub_date).toLocaleDateString()}
+                          {formatDate(item.pub_date)}
                         </p>
                       )}
                     </div>
