@@ -97,8 +97,8 @@ async function refreshSource(row: SourceRow, options: FeedRefreshOptions): Promi
   try {
     const classification = classifySourceUrl(url);
     const resolved = classification === 'youtube' ? await resolveFeedUrl(url, classification) : null;
-    const requestUrl = resolved?.requestUrl ?? url;
-    const parsed = await withTimeout(parseFeed(requestUrl), TIMEOUT_MS, requestUrl);
+    const feedUrl = resolved?.feedUrl ?? url;
+    const parsed = await withTimeout(parseFeed(feedUrl), TIMEOUT_MS, feedUrl);
     const entries = parsed.entries ?? [];
 
     if (!entries.length) {

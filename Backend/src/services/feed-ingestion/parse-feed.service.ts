@@ -2,6 +2,7 @@
 // parse rss feed
 
 import { extract, FeedData } from '@extractus/feed-extractor';
+import { fetchYoutubeFeed } from './youtube-data.service';
 
 const FETCH_TIMEOUT_MS = 10_000;
 const USER_AGENT = 'RSS-App/1.0';
@@ -21,11 +22,41 @@ export class FeedParseError extends Error {
   }
 }
 
+function isCanonicalYoutubeFeedUrl(feedUrl: string): boolean {
+  try {
+    const url = new URL(feedUrl);
+    const hostname = url.hostname.toLowerCase().replace(/^www\./, '');
+    return hostname === 'youtube.com' && url.pathname === '/feeds/videos.xml';
+  } catch {
+    return false;
+  }
+}
+
 export async function parseFeed(feedUrl: string): Promise<ParsedFeed> {
   const trimmed = feedUrl.trim();
 
   if (!trimmed) {
     throw new FeedParseError('Feed URL is required', feedUrl);
+  }
+
+  if (isCanonicalYoutubeFeedUrl(trimmed)) {
+    try {
+      const feed = await fetchYoutubeFeed(trimmed);
+      if (!feed.title && !feed.entries?.length) {
+        throw new FeedParseError('Feed returned no title or entries', trimmed);
+      }
+      return feed;
+    } catch (err) {
+      console.error('[feed-parser] YouTube API fetch failed:', {
+        feedUrl: trimmed,
+        message: err instanceof Error ? err.message : String(err),
+      });
+
+      if (err instanceof FeedParseError) throw err;
+
+      const message = err instanceof Error ? err.message : 'Unknown YouTube API error';
+      throw new FeedParseError(message, trimmed);
+    }
   }
 
   const controller = new AbortController();
@@ -61,7 +92,16 @@ export async function parseFeed(feedUrl: string): Promise<ParsedFeed> {
     }
 
     return feed;
-  } catch (err) {
+    } catch (err) {
+    console.error('[feed-parser] Fetch failed:', {
+      feedUrl: trimmed,
+      message: err instanceof Error ? err.message : String(err),
+      name: err instanceof Error ? err.name : undefined,
+      cause: err instanceof Error ? err.cause : undefined,
+      causeCode: (err as any)?.cause?.code,
+      causeMessage: (err as any)?.cause?.message,
+    });
+
     if (err instanceof FeedParseError) {
       throw err;
     }
@@ -77,8 +117,6 @@ export async function parseFeed(feedUrl: string): Promise<ParsedFeed> {
       err instanceof Error ? err.message : 'Unknown feed parse error';
 
     throw new FeedParseError(message, trimmed);
-  } finally {
-    clearTimeout(timeout);
   }
 }
 

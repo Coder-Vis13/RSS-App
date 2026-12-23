@@ -30,10 +30,9 @@ function feedEntry(index: number, overrides: Record<string, unknown> = {}): Feed
   } as unknown as FeedEntry;
 }
 
-function mockResolvedFeed(feedUrl: string, requestUrl?: string): void {
+function mockResolvedFeed(feedUrl: string): void {
   vi.mocked(resolveFeedUrl).mockResolvedValue({
     feedUrl,
-    ...(requestUrl ? { requestUrl } : {}),
     feedType: 'rss',
   } satisfies ResolvedFeedUrl);
 }
@@ -114,16 +113,15 @@ describe('source ingestion', () => {
     expect(vi.mocked(enqueueCategorization)).toHaveBeenCalled();
   });
 
-  it('fetches YouTube through the local request URL and stores its canonical URL', async () => {
+  it('parses YouTube using its canonical URL and stores that URL', async () => {
     const userId = await createUser('youtube-ingestion@example.test');
     const canonicalUrl = 'https://youtube.com/feeds/videos.xml?channel_id=UC123';
-    const requestUrl = 'http://localhost:8080/feeds/videos.xml?channel_id=UC123';
-    mockResolvedFeed(canonicalUrl, requestUrl);
+    mockResolvedFeed(canonicalUrl);
     mockParsedFeed([feedEntry(1)]);
 
     const result = await processSource(userId, 'https://www.youtube.com/channel/UC123');
 
-    expect(vi.mocked(parseFeed)).toHaveBeenCalledWith(requestUrl);
+    expect(vi.mocked(parseFeed)).toHaveBeenCalledWith(canonicalUrl);
     const storedSource = await testQuery<{ url: string }>(
       'SELECT url FROM source WHERE source_id = $1',
       [result.source_id]

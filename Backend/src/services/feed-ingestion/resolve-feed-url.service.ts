@@ -1,8 +1,8 @@
 // find feed url
 
 import { FeedResolutionError } from '../../utils/types';
-import { YOUTUBE_RSS_BASE_URL } from '../../config/youtube-rss';
 import { IngestionUrlType } from './url-classifier.service';
+import { resolveYoutubeChannel } from './youtube-data.service';
 // @ts-ignore
 const { discoverFeeds } = require('feedscout');
 
@@ -11,8 +11,6 @@ export type FeedType = 'rss' | 'podcast';
 export interface ResolvedFeedUrl {
   // Stable feed identity stored and deduplicated by the application.
   feedUrl: string;
-  // Optional transport URL used to fetch this feed.
-  requestUrl?: string;
   feedType: FeedType;
 }
 
@@ -168,51 +166,9 @@ function resolveRedditFeed(userUrl: string): ResolvedFeedUrl {
 
 async function resolveYoutubeHandleToChannelId(url: URL): Promise<string | null> {
   try {
-    const response = await fetchWithTimeout(url.toString(), 'GET');
-
-    if (!response.ok) {
-      return null;
-    }
-
-    const html = await response.text();
-
-    // First, look for YouTube's own RSS feed link.
-    // This link belongs to the channel page being requested.
-    const linkTags = html.match(/<link\b[^>]*>/gi) ?? [];
-
-    const rssLinkTag = linkTags.find(
-      (tag) =>
-        /rel=["']alternate["']/i.test(tag) &&
-        /type=["']application\/rss\+xml["']/i.test(tag)
-    );
-
-    const rssHref = rssLinkTag?.match(/\bhref=["']([^"']+)["']/i)?.[1];
-
-    if (rssHref) {
-      const rssUrl = new URL(rssHref, url);
-      const channelId = rssUrl.searchParams.get('channel_id');
-
-      if (
-        rssUrl.pathname.endsWith('/feeds/videos.xml') &&
-        channelId?.startsWith('UC')
-      ) {
-        return channelId;
-      }
-    }
-
-    // Fallback: extract the channel ID from channel-specific metadata.
-    const metaTag = html.match(
-      /<meta\b[^>]*\bitemprop=["']channelId["'][^>]*>/i
-    )?.[0];
-
-    const channelId = metaTag?.match(
-      /\bcontent=["'](UC[\w-]+)["']/i
-    )?.[1];
-
-    if (!channelId) {
-      return null;
-    }
-
+    const { channelId } = await resolveYoutubeChannel({
+      handle: url.pathname.slice(2),
+    });
     return channelId;
   } catch {
     return null;
@@ -226,12 +182,8 @@ function youtubeFeedUrls(
   const canonicalUrl = new URL('/feeds/videos.xml', 'https://www.youtube.com');
   canonicalUrl.searchParams.set(parameter, value);
 
-  const requestUrl = new URL('/feeds/videos.xml', YOUTUBE_RSS_BASE_URL);
-  requestUrl.searchParams.set(parameter, value);
-
   return {
     feedUrl: canonicalUrl.toString(),
-    requestUrl: requestUrl.toString(),
     feedType: 'rss',
   };
 }

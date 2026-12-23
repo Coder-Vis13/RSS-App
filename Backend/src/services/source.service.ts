@@ -38,8 +38,11 @@ export const processSource = async (
   }
 
   const { feedUrl, feedType } = resolved;
-  const requestUrl = resolved.requestUrl ?? feedUrl;
   const { safeUrl: canonicalFeedUrl, isDuplicate } = feedDedupe.markAsSeen(feedUrl);
+  const feedUrlToParse =
+    classification === 'youtube'
+      ? canonicalFeedUrl
+      : feedUrl;
 
   return preventDoubleFetch(canonicalFeedUrl, async () => {
     if (isDuplicate) {
@@ -67,7 +70,7 @@ export const processSource = async (
 
     if (existingSource) {
       // Parse once so direct podcast RSS URLs get correct feed_type even on re-subscribe.
-      const parsed = await parseFeed(requestUrl);
+      const parsed = await parseFeed(feedUrlToParse);
       const feedTypeResolved = inferFeedType(parsed, feedType);
       if (feedTypeResolved === 'podcast') {
         rememberPodcastArtwork(canonicalFeedUrl, parsed.imageUrl);
@@ -101,7 +104,7 @@ export const processSource = async (
       };
     }
 
-    const parsed = await parseFeed(requestUrl);
+    const parsed = await parseFeed(feedUrlToParse);
     const feedTypeResolved = inferFeedType(parsed, feedType);
     if (feedTypeResolved === 'podcast') {
       rememberPodcastArtwork(canonicalFeedUrl, parsed.imageUrl);
