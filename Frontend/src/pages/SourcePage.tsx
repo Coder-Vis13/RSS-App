@@ -1,20 +1,18 @@
 import { formatDate } from "@/lib/formatDate";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, useLocation } from "react-router-dom";
 import { Bookmark } from "lucide-react";
 
 import {
-  markItemRead,
-  saveItem,
   markSourceItemsRead,
 } from "../services/user.service";
 import { getSourceItems } from "../services/user.service";
 
-import { usePolling } from "@/hooks/usePolling";
-import { useCategorizationPolling } from "@/hooks/useCategorizationPolling";
+import { useItemList } from "@/hooks/useItemList";
 
 import { Button } from "@/components/ui/button";
 import { getCategoryPresentation } from "../lib/categoryColors";
+import { getCategoryNames } from "../lib/categoryNames";
 import { getEmptyItemsMessage } from "../lib/emptyStateMessages";
 
 import AppHeader from "@/components/layout/AppHeader";
@@ -44,8 +42,6 @@ export default function SourcePage() {
     return null;
   }
 
-  const [items, setItems] = useState<SourceItem[]>([]);
-  const [loading, setLoading] = useState(true);
   const [uniqueCategories, setUniqueCategories] = useState<string[]>([]);
   const [feedType, setFeedType] = useState<"rss" | "podcast">("rss");
   const [selectedTime, setSelectedTime] = useState<
@@ -76,70 +72,30 @@ export default function SourcePage() {
 
   const { blocklist } = useBlocklist();
 
-  const fetchSourceItems = useCallback(
-    async (showLoading = true) => {
-      if (!sourceId) return;
+  const loadSourceItems = useCallback(async () => {
+    const items: SourceItem[] = await getSourceItems(
+      userId,
+      Number(sourceId),
+      selectedTime,
+    );
 
-      if (showLoading) {
-        setLoading(true);
-      }
-
-      try {
-        const data = await getSourceItems(
-          userId,
-          Number(sourceId),
-          selectedTime,
-        );
-
-        const normalized: SourceItem[] = data.map((i: any) => ({
-          ...i,
-          is_save: Boolean(i.is_save),
-        }));
-
-        setItems(normalized);
-
-        if (
-          normalized[0]?.feed_type === "rss" ||
-          normalized[0]?.feed_type === "podcast"
-        ) {
-          sessionStorage.setItem("activeFeedType", normalized[0].feed_type);
-          setFeedType(normalized[0].feed_type);
+    return {
+      items,
+      onShown: () => {
+        const type = items[0]?.feed_type;
+        if (type === "rss" || type === "podcast") {
+          sessionStorage.setItem("activeFeedType", type);
+          setFeedType(type);
         }
+        setUniqueCategories(getCategoryNames(items));
+      },
+    };
+  }, [userId, sourceId, selectedTime]);
 
-        const allCats = normalized.flatMap(
-          (i) => i.categories?.map((c) => c.name) ?? [],
-        );
-
-        setUniqueCategories(Array.from(new Set(allCats)));
-
-        return normalized;
-      } catch (err) {
-        console.error("Failed to load source items:", err);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [userId, sourceId, selectedTime],
+  const { items, loading, reload, toggleSave, markRead } = useItemList(
+    userId,
+    loadSourceItems,
   );
-
-  useEffect(() => {
-    fetchSourceItems();
-  }, [fetchSourceItems]);
-
-  const hasPendingCategories = useMemo(
-    () => items.some((item) => item.is_categorized === false),
-    [items],
-  );
-
-  usePolling(
-    () => {
-      fetchSourceItems(false);
-    },
-    !!userId && !!sourceId,
-    300000,
-  );
-
-  useCategorizationPolling(fetchSourceItems, hasPendingCategories);
 
   useEffect(() => {
     setSelectedCategory("All");
@@ -152,36 +108,10 @@ export default function SourcePage() {
       return !blocklist.some((w) => t.includes(w) || d.includes(w));
     });
 
-  const handleMarkAsRead = async (itemId: number) => {
-    await markItemRead(userId, itemId);
-    setItems((prev) => prev.filter((i) => i.item_id !== itemId));
-  };
-
   const handleMarkSourceRead = async () => {
     if (!sourceId) return;
     await markSourceItemsRead(userId, Number(sourceId));
-    await fetchSourceItems();
-  };
-
-  const handleSave = async (itemId: number) => {
-    const item = items.find((i) => i.item_id === itemId);
-    if (!item) return;
-
-    const intended = !item.is_save;
-
-    setItems((prev) =>
-      prev.map((i) => (i.item_id === itemId ? { ...i, is_save: intended } : i)),
-    );
-
-    try {
-      await saveItem(userId, itemId, intended);
-    } catch {
-      setItems((prev) =>
-        prev.map((i) =>
-          i.item_id === itemId ? { ...i, is_save: !intended } : i,
-        ),
-      );
-    }
+    await reload();
   };
 
   const filteredItems = filterWithBlocklist(items, blocklist)
@@ -254,7 +184,7 @@ export default function SourcePage() {
                             href={item.link}
                             target="_blank"
                             rel="noopener noreferrer"
-                            onClick={() => handleMarkAsRead(item.item_id)}
+                            onClick={() => markRead(item.item_id)}
                             className="text-(--accent) font-medium hover:underline"
                           >
                             {item.title}
@@ -274,7 +204,7 @@ export default function SourcePage() {
                         <Button
                           variant="ghost"
                           className="ml-4 shrink-0 h-12 w-12 p-0"
-                          onClick={() => handleSave(item.item_id)}
+                          onClick={() => toggleSave(item.item_id)}
                         >
                           <Bookmark
                             size={20}

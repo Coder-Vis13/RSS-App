@@ -1,23 +1,21 @@
 import { formatDate } from "@/lib/formatDate";
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useState, useCallback } from "react";
 import {
   folderItems as getFolderItems,
-  markItemRead,
   markUserFolderItemsRead,
-  saveItem,
 } from "../services/user.service";
 import { Bookmark } from "lucide-react";
 import { useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { getCategoryPresentation } from "../lib/categoryColors";
+import { getCategoryNames } from "../lib/categoryNames";
 import { getEmptyItemsMessage } from "../lib/emptyStateMessages";
 
 import AppHeader from "@/components/layout/AppHeader";
 import { useBlocklist } from "@/context/blocklistContext";
 import { getAuthUserId } from "@/auth";
 
-import { usePolling } from "@/hooks/usePolling";
-import { useCategorizationPolling } from "@/hooks/useCategorizationPolling";
+import { useItemList } from "@/hooks/useItemList";
 
 interface FolderItems {
   item_id: number;
@@ -34,8 +32,6 @@ interface FolderItems {
 }
 
 export default function FolderPage() {
-  const [folderItems, setFolderItems] = useState<FolderItems[]>([]);
-  const [loading, setLoading] = useState(true);
   const { folderId } = useParams<{ folderId: string }>();
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [selectedTime, setSelectedTime] = useState<
@@ -62,58 +58,27 @@ export default function FolderPage() {
 
   const { blocklist } = useBlocklist();
 
-  const fetchFolderItems = useCallback(
-    async (showLoading = true) => {
-      if (showLoading) {
-        setLoading(true);
-      }
-      try {
-        const data = await getFolderItems(
-          userId,
-          Number(folderId),
-          selectedTime,
-        );
-        const normalized = data.map((i: any) => ({
-          ...i,
-          is_save: Boolean(i.is_save),
-        }));
+  const loadFolderItems = useCallback(async () => {
+    const items: FolderItems[] = await getFolderItems(
+      userId,
+      Number(folderId),
+      selectedTime,
+    );
 
-        setFolderItems(normalized);
+    return {
+      items,
+      onShown: () =>
+        setAllCategories(getCategoryNames(items)),
+    };
+  }, [userId, folderId, selectedTime]);
 
-        const allCats: string[] = normalized.flatMap(
-          (i: FolderItems) => i.categories?.map((cat) => cat.name) ?? [],
-        );
-
-        const unique = Array.from(new Set(allCats));
-        setAllCategories(unique);
-        return normalized;
-      } catch (err) {
-        console.error("Failed to load folder items:", err);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [userId, folderId, selectedTime],
-  );
-
-  const hasPendingCategories = useMemo(
-    () => folderItems.some((item) => item.is_categorized === false),
-    [folderItems],
-  );
-
-  usePolling(
-    () => {
-      fetchFolderItems(false);
-    },
-    !!userId && !!folderId,
-    300000,
-  );
-
-  useCategorizationPolling(fetchFolderItems, hasPendingCategories);
-
-  useEffect(() => {
-    fetchFolderItems();
-  }, [fetchFolderItems]);
+  const {
+    items: folderItems,
+    loading,
+    reload,
+    toggleSave,
+    markRead,
+  } = useItemList(userId, loadFolderItems);
 
   useEffect(() => {
     setSelectedCategory("All");
@@ -129,20 +94,11 @@ export default function FolderPage() {
     });
   };
 
-  const handleMarkAsRead = async (itemId: number) => {
-    try {
-      await markItemRead(userId, itemId);
-      setFolderItems((prev) => prev.filter((item) => item.item_id !== itemId));
-    } catch (err) {
-      console.error("Failed to mark as read:", err);
-    }
-  };
-
   const handleMarkAsReadFolder = async () => {
     if (!folderId) return;
     try {
       await markUserFolderItemsRead(userId, Number(folderId));
-      await fetchFolderItems();
+      await reload();
     } catch (err) {
       console.error("Failed to mark folder items as read:", err);
     }
@@ -150,28 +106,6 @@ export default function FolderPage() {
 
   const handleCategorySelect = (category: string) => {
     setSelectedCategory(category);
-  };
-
-  const handleSave = async (itemId: number) => {
-    const item = folderItems.find((i) => i.item_id === itemId);
-    if (!item) return;
-
-    const intended = !item.is_save;
-    setFolderItems((prev) =>
-      prev.map((i) => (i.item_id === itemId ? { ...i, is_save: intended } : i)),
-    );
-
-    try {
-      await saveItem(userId, itemId, intended);
-      await fetchFolderItems();
-    } catch (err) {
-      console.error("Failed to toggle save:", err);
-      setFolderItems((prev) =>
-        prev.map((i) =>
-          i.item_id === itemId ? { ...i, is_save: !intended } : i,
-        ),
-      );
-    }
   };
 
   const filteredFolderItems = filterWithBlocklist(folderItems, blocklist)
@@ -263,7 +197,7 @@ export default function FolderPage() {
                         href={item.link}
                         target="_blank"
                         rel="noopener noreferrer"
-                        onClick={() => handleMarkAsRead(item.item_id)}
+                        onClick={() => markRead(item.item_id)}
                         className="text-[var(--accent)] hover:underline font-semibold"
                       >
                         {item.title}
@@ -286,7 +220,7 @@ export default function FolderPage() {
                     <Button
                       variant="ghost"
                       className="ml-4 shrink-0 h-14 w-14 p-0"
-                      onClick={() => handleSave(item.item_id)}
+                      onClick={() => toggleSave(item.item_id)}
                     >
                       <Bookmark
                         size={20}

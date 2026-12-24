@@ -5,13 +5,10 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import { Bookmark } from "lucide-react";
 import { Button } from "../components/ui/button";
 
-import { usePolling } from "@/hooks/usePolling";
-import { useCategorizationPolling } from "@/hooks/useCategorizationPolling";
+import { useItemList } from "@/hooks/useItemList";
 
 import {
   userFeedItems,
-  markItemRead,
-  saveItem,
   markUserFeedItemsRead,
   getItemsByCategory,
 } from "../services/user.service";
@@ -38,10 +35,8 @@ interface FeedItems {
 }
 
 export default function FeedPage() {
-  const [feedItems, setFeedItems] = useState<FeedItems[]>([]);
   const [hasItemsForFeedType, setHasItemsForFeedType] = useState(false);
   // const [sources, setSources] = useState<UserSources[]>([]);
-  const [loading, setLoading] = useState(true);
   const [feedType, setFeedType] = useState<"rss" | "podcast">("rss");
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [allCategories, setAllCategories] = useState<string[]>([]);
@@ -67,107 +62,47 @@ export default function FeedPage() {
 
   const { blocklist } = useBlocklist();
 
-  const fetchFeed = useCallback(
-    async (showLoading = true) => {
-      if (showLoading) {
-        setLoading(true);
-      }
-      try {
-        const allData = await userFeedItems(userId, selectedTime);
-        const normalizedAll = allData.map((i: any) => ({
-          ...i,
-          is_save: Boolean(i.is_save),
-        }));
-        setHasItemsForFeedType(
-          normalizedAll.some((item: FeedItems) => item.feed_type === feedType),
-        );
+  const loadFeed = useCallback(async () => {
+    const allItems: FeedItems[] = await userFeedItems(userId, selectedTime);
+    const items: FeedItems[] =
+      selectedCategory === "All"
+        ? allItems
+        : await getItemsByCategory(userId, selectedCategory, selectedTime);
 
-        let normalized;
-
-        if (selectedCategory === "All") {
-          normalized = normalizedAll;
-        } else {
-          const data = await getItemsByCategory(
-            userId,
-            selectedCategory,
-            selectedTime,
-          );
-          normalized = data.map((i: any) => ({
-            ...i,
-            is_save: Boolean(i.is_save),
-          }));
-        }
-        setFeedItems(normalized);
-
-        const uniqueCategories: string[] = Array.from(
-          new Set(
-            normalizedAll
-              .filter((i: any) => i.feed_type === feedType)
-              .flatMap((i: any) =>
-                (i.categories || []).map((c: any) =>
-                  c && c.name ? c.name : "Uncategorized",
-                ),
+    return {
+      items,
+      onShown: () => {
+        const itemsOfType = allItems.filter((i) => i.feed_type === feedType);
+        setHasItemsForFeedType(itemsOfType.length > 0);
+        setAllCategories(
+          Array.from(
+            new Set(
+              itemsOfType.flatMap((i) =>
+                (i.categories || []).map((c) => c?.name || "Uncategorized"),
               ),
+            ),
           ),
         );
-        setAllCategories(uniqueCategories);
-        return normalized;
-      } catch (err) {
-        console.error("Failed to load feed:", err);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [userId, selectedCategory, selectedTime, feedType],
-  );
+      },
+    };
+  }, [userId, selectedCategory, selectedTime, feedType]);
 
-  //Fetch feed
-  useEffect(() => {
-    fetchFeed();
-  }, [fetchFeed]);
-
-  const hasPendingCategories = useMemo(
-    () => feedItems.some((item) => item.is_categorized === false),
-    [feedItems],
-  );
-
-  usePolling(fetchFeed, !!userId, 300000, false);
-
-  // Poll while background categorization runs so pills appear without manual refresh.
-  useCategorizationPolling(fetchFeed, hasPendingCategories);
+  const {
+    items: feedItems,
+    loading,
+    reload,
+    toggleSave,
+    markRead,
+  } = useItemList(userId, loadFeed);
 
   useEffect(() => {
     setSelectedCategory("All");
   }, [feedType]);
 
-  const handleMarkAsRead = async (itemId: number) => {
-    try {
-      await markItemRead(userId, itemId);
-      setFeedItems((i) => i.filter((item) => item.item_id !== itemId));
-    } catch (err) {
-      console.error("Failed to mark as read:", err);
-    }
-  };
-
   const handleMarkAsReadFeed = async () => {
     try {
       if (feedItems.length === 0) await markUserFeedItemsRead(userId);
-      let updatedFeed;
-
-      if (selectedCategory === "All") {
-        updatedFeed = await userFeedItems(userId, selectedTime);
-      } else {
-        updatedFeed = await getItemsByCategory(
-          userId,
-          selectedCategory,
-          selectedTime,
-        );
-      }
-      const normalized = updatedFeed.map((i: any) => ({
-        ...i,
-        is_save: Boolean(i.is_save),
-      }));
-      setFeedItems(normalized);
+      await reload();
     } catch (err) {
       console.error("Failed to mark all as read:", err);
     }
@@ -175,20 +110,6 @@ export default function FeedPage() {
 
   const handleCategorySelect = (category: string) => {
     setSelectedCategory(category);
-  };
-
-  const handleSave = async (itemId: number) => {
-    const item = feedItems.find((i) => i.item_id === itemId);
-    if (!item) return;
-    const intended = !item.is_save;
-    setFeedItems((i) =>
-      i.map((i) => (i.item_id === itemId ? { ...i, is_save: intended } : i)),
-    );
-    try {
-      await saveItem(userId, itemId, intended);
-    } catch (err) {
-      console.error("Failed to toggle save:", err);
-    }
   };
 
   const filterWithBlocklist = (items: FeedItems[], blocklist: string[]) => {
@@ -271,7 +192,7 @@ export default function FeedPage() {
                         href={item.link}
                         target="_blank"
                         rel="noopener noreferrer"
-                        onClick={() => handleMarkAsRead(item.item_id)}
+                        onClick={() => markRead(item.item_id)}
                         className="text-[var(--accent)] hover:underline font-semibold"
                       >
                         {item.title}
@@ -292,7 +213,7 @@ export default function FeedPage() {
                     <Button
                       variant="ghost"
                       className="ml-4 shrink-0 h-14 w-14 p-0"
-                      onClick={() => handleSave(item.item_id)}
+                      onClick={() => toggleSave(item.item_id)}
                     >
                       <Bookmark
                         size={20}
