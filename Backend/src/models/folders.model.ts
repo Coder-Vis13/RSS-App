@@ -1,6 +1,5 @@
 import { query } from '../config/db';
 import { DEMO_ITEMS_PER_SOURCE } from '../config/demo-sources';
-import { categorizeItem } from '../utils/categorizer';
 import { getFirstRow, logAction, markAsCreated, QueryResult } from '../utils/helpers';
 import { Item, ReadItemResult, Source } from './types';
 import pLimit from 'p-limit';

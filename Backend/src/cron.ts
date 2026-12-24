@@ -90,7 +90,8 @@ function normalizeEntriesForRefresh(entries: FeedEntry[], scanLimit: number): Re
   return items.sort((a, b) => b.pubDate.getTime() - a.pubDate.getTime()).slice(0, scanLimit);
 }
 
-async function refreshSource(row: SourceRow, options: FeedRefreshOptions): Promise<void> {
+/** Returns the IDs of the items it inserted. */
+async function refreshSource(row: SourceRow): Promise<number[]> {
   const { source_id: sourceId, url, feed_type, user_ids: userIds } = row;
   const feedStart = Date.now();
 
@@ -103,7 +104,7 @@ async function refreshSource(row: SourceRow, options: FeedRefreshOptions): Promi
 
     if (!entries.length) {
       console.log(`CRON -> Empty feed: ${url}`);
-      return;
+      return [];
     }
 
     const normalizedItems = normalizeEntriesForRefresh(entries, REFRESH_SCAN_LIMIT);
@@ -115,9 +116,6 @@ async function refreshSource(row: SourceRow, options: FeedRefreshOptions): Promi
 
       if (userIds.length) {
         await Promise.allSettled(userIds.map((uid) => addUserItemMetadata(uid, insertedIds)));
-        if (options.enqueueCategorization !== false) {
-          void enqueueCategorization(insertedIds);
-        }
       }
     }
 
@@ -125,10 +123,12 @@ async function refreshSource(row: SourceRow, options: FeedRefreshOptions): Promi
       `CRON -> OK ${feed_type} ${url} (${((Date.now() - feedStart) / 1000).toFixed(1)}s, ` +
         `scanned ${normalizedItems.length}, new ${insertCount})`
     );
+    return insertedIds;
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
     const prefix = err instanceof FeedParseError ? 'parse' : 'fetch';
     console.error(`CRON -> ${prefix} error [${feed_type}] ${url}: ${message}`);
+    return [];
   }
 }
 
@@ -158,7 +158,15 @@ export async function runFeedRefresh(options: FeedRefreshOptions = {}): Promise<
 
     console.log(`CRON -> Refreshing ${sources.length} subscribed source(s)`);
 
-    await Promise.allSettled(sources.map((row) => limit(() => refreshSource(row, options))));
+    const insertedIds = (
+      await Promise.all(sources.map((row) => limit(() => refreshSource(row))))
+    ).flat();
+
+    // Once per refresh, after every feed, so the demo's articles can go first.
+    // Runs even with nothing new, to retry articles left from earlier refreshes.
+    if (options.enqueueCategorization !== false) {
+      void enqueueCategorization(insertedIds, { prioritise: false });
+    }
 
     console.log(`CRON -> Finished at ${new Date().toISOString()}`);
   } catch (err: unknown) {

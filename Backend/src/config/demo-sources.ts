@@ -1,3 +1,5 @@
+import 'dotenv/config';
+
 export interface DemoSource {
   name: string;
   url: string;
@@ -21,6 +23,10 @@ export const DEMO_SOURCES: readonly DemoSource[] = [
     url: 'https://timesofindia.indiatimes.com/',
   },
 ];
+
+/** The user whose sources and folders every demo visitor gets a copy of. */
+export const DEMO_BASELINE_EMAIL =
+  process.env.DEMO_BASELINE_EMAIL ?? 'demo-baseline@readarchive.local';
 
 export const DEMO_BASELINE_FOLDER_NAME = 'Demo Sources';
 

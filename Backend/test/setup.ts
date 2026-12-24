@@ -11,5 +11,4 @@ process.env.DEMO_BASELINE_EMAIL = 'demo-baseline@readarchive.local';
 
 vi.mock('../src/utils/categorizer', () => ({
   enqueueCategorization: vi.fn().mockResolvedValue(undefined),
-  categorizeItem: vi.fn().mockResolvedValue(undefined),
 }));

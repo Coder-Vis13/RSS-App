@@ -44,7 +44,7 @@ Frontend: `VITE_API_URL` is used only in dev. Production builds call `/api`, whi
   Sources are shared across users (`source` + `user_source` join), and per-user read/save state lives in `user_item_metadata`.
   The first import is capped by `config/ingestion-limits.ts` (30 RSS items, 80 podcast episodes). The cron refresh uses its own normalizer without that cap, so don't reuse `normalizeItems` there.
   YouTube goes through the YouTube Data API (`youtube-data.service.ts`, with in-memory caches) and not through RSS.
-- Integration tests mock `utils/categorizer` in `test/setup.ts`. Helpers are in `test/helpers/` (`test-db.ts`, `fixtures.ts`).
+- Integration tests mock `utils/categorizer` in `test/setup.ts`, except `categorization-queue.test.ts`, which runs the real one with only `fetch` stubbed. Helpers are in `test/helpers/` (`test-db.ts`, `fixtures.ts`).
 
 ## Frontend architecture
 

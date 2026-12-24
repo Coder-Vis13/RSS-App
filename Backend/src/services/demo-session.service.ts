@@ -1,11 +1,11 @@
 import { createHash, randomBytes, randomUUID } from 'crypto';
 import bcrypt from 'bcrypt';
 import pool from '../config/db';
+import { DEMO_BASELINE_EMAIL } from '../config/demo-sources';
 import { createDemoSession } from '../models/demo-session.model';
 
 export const DEMO_SESSION_COOKIE = 'demo_session';
 export const DEMO_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
-const BASELINE_EMAIL = process.env.DEMO_BASELINE_EMAIL ?? 'demo-baseline@readarchive.local';
 const GUEST_NAME = 'ReadArchive Guest';
 
 export interface NewDemoSessionToken {
@@ -61,7 +61,7 @@ export async function createGuestDemoSession(
 
     const baseline = await client.query<{ user_id: number }>(
       'SELECT user_id FROM users WHERE email = $1',
-      [BASELINE_EMAIL]
+      [DEMO_BASELINE_EMAIL]
     );
     const baselineUserId = baseline.rows[0]?.user_id;
 

@@ -3,36 +3,31 @@ import bcrypt from 'bcrypt';
 import { randomUUID } from 'crypto';
 import pool, { query } from '../src/config/db';
 import {
+  DEMO_BASELINE_EMAIL,
   DEMO_BASELINE_FOLDER_NAME,
   DEMO_ITEMS_PER_SOURCE,
   DEMO_SOURCES,
 } from '../src/config/demo-sources';
 import { runFeedRefresh } from '../src/cron';
+import { CategoryModel } from '../src/models/category.model';
 import { processSource } from '../src/services/source.service';
 import {
+  CATEGORIZATION_BATCH_SIZE,
   categorizeItemsBatch,
-  DEMO_CATEGORIZATION_BATCH_SIZE,
   isAICategorizationEnabled,
   type CategorizationBatchItem,
 } from '../src/utils/categorizer';
 
 const BASELINE_NAME = 'ReadArchive Demo';
-const BASELINE_EMAIL = process.env.DEMO_BASELINE_EMAIL ?? 'demo-baseline@readarchive.local';
 
 interface BaselineUserRow {
   user_id: number;
 }
 
-interface ItemRow {
-  item_id: number;
-  title: string | null;
-  description: string | null;
-}
-
 async function getOrCreateBaselineUser(): Promise<number> {
   const existing = await query<BaselineUserRow>(
     'SELECT user_id FROM users WHERE email = $1',
-    [BASELINE_EMAIL]
+    [DEMO_BASELINE_EMAIL]
   );
 
   if (existing.rows[0]) {
@@ -44,7 +39,7 @@ async function getOrCreateBaselineUser(): Promise<number> {
     `INSERT INTO users (name, email, password_hash)
      VALUES ($1, $2, $3)
      RETURNING user_id`,
-    [BASELINE_NAME, BASELINE_EMAIL, passwordHash]
+    [BASELINE_NAME, DEMO_BASELINE_EMAIL, passwordHash]
   );
 
   return created.rows[0].user_id;
@@ -85,31 +80,18 @@ async function createBaselineFolder(userId: number, sourceIds: number[]): Promis
 }
 
 async function categorizeLatestItems(sourceIds: number[]): Promise<void> {
-  const latestItems = await query<ItemRow>(
-    `WITH ranked_items AS (
-       SELECT
-         item_id,
-         title,
-         description,
-         is_categorized,
-         ROW_NUMBER() OVER (
-           PARTITION BY source_id
-           ORDER BY pub_date DESC, item_id DESC
-         ) AS source_rank
-       FROM item
-       WHERE source_id = ANY($1::int[])
-     )
-     SELECT item_id, title, description
-     FROM ranked_items
-     WHERE source_rank <= $2
-       AND is_categorized = false`,
-    [sourceIds, DEMO_ITEMS_PER_SOURCE]
-  );
+  // The baseline user follows exactly these sources, so their latest items come first.
+  const pending = await CategoryModel.getPendingItems({
+    prioritisedItemIds: [],
+    excludedItemIds: [],
+    limit: sourceIds.length * DEMO_ITEMS_PER_SOURCE,
+  });
+  const latestItems = pending.filter((item) => !item.is_backlog);
 
   const batches: CategorizationBatchItem[][] = [];
-  for (let index = 0; index < latestItems.rows.length; index += DEMO_CATEGORIZATION_BATCH_SIZE) {
+  for (let index = 0; index < latestItems.length; index += CATEGORIZATION_BATCH_SIZE) {
     batches.push(
-      latestItems.rows.slice(index, index + DEMO_CATEGORIZATION_BATCH_SIZE)
+      latestItems.slice(index, index + CATEGORIZATION_BATCH_SIZE)
     );
   }
 
