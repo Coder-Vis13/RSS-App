@@ -6,7 +6,7 @@
 
 ReadArchive collects articles, YouTube videos and podcast episodes into one feed. You paste an ordinary page link, such as a blog's homepage, a YouTube channel or an Apple Podcasts page, and it finds the feed behind it. New items arrive every 15 minutes, sorted into topics automatically.
 
-**[Try the live app](https://rss-app-delta.vercel.app/)**: choose **Launch Demo** for your own copy of a ready-made feed. No sign-up needed.
+**[Try the live app](https://readarchive.onrender.com/)**: choose **Launch Demo** for your own copy of a ready-made feed. No sign-up needed.
 
 ![Adding BBC News to ReadArchive, saving an article and filtering by topic](docs/images/demo.gif)
 
@@ -74,12 +74,12 @@ I was just as careful with the language model that sorts sources into categories
 
 ```mermaid
 flowchart LR
-    B[Browser: React app on Vercel] -->|/api, same origin| A[Express API on Render]
+    B[Browser: React app on Render] -->|/api, same origin| A[Express API on Render]
     A --> D[(PostgreSQL on Neon)]
     A --> E[Feeds, YouTube Data API, Groq]
 ```
 
-The React app calls `/api`, and Vercel forwards those requests to the Express API, so the browser sees one origin and the auth cookies stay simple. The API checks who the user is on every request, and takes the user from the token or demo cookie, never from the URL. It runs plain SQL against PostgreSQL. The same process runs the scheduled jobs that refresh feeds and remove expired demo accounts.
+The React app calls `/api`, and Render forwards those requests to the Express API, so the browser sees one origin and the auth cookies stay simple. The API checks who the user is on every request, and takes the user from the token or demo cookie, never from the URL. It runs plain SQL against PostgreSQL. The same process runs the scheduled jobs that refresh feeds and remove expired demo accounts.
 
 ## Testing
 
@@ -90,7 +90,7 @@ The React app calls `/api`, and Vercel forwards those requests to the Express AP
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS
 - **Backend:** Node.js, Express 5, TypeScript, node-cron, Groq API
 - **Database and auth:** PostgreSQL with raw SQL, bcrypt, JWT access and refresh tokens
-- **Hosting:** Vercel (frontend), Render (API), Neon (database)
+- **Hosting:** Render (frontend and API), Neon (database)
 
 ## Running it locally
 
