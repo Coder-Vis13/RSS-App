@@ -31,7 +31,7 @@ Frontend (`cd Frontend`):
 Backend `.env`: `DATABASE_URL`, `ACCESS_TOKEN_SECRET`, `REFRESH_TOKEN_SECRET` (required at startup via `src/config/env.ts`), `GROQ_API_KEY` + `USE_AI_CATEGORY=true|false` (categorization), `YOUTUBE_DATA_API_KEY` (needed for YouTube sources), `TEST_DATABASE_URL`, `DEMO_BASELINE_EMAIL`, `PORT`.
 The README still mentions OpenAI and `OPENAI_API_KEY`, but categorization now uses Groq (`src/utils/categorizer.ts`).
 
-Frontend: `VITE_API_URL` is used only in dev. Production builds call `/api`, which `Frontend/vercel.json` rewrites to the Render-hosted backend (same-origin, so the cookies work).
+Frontend: `VITE_API_URL` is used only in dev. Production builds call `/api`, which `render.yaml` (Render static site) and `Frontend/vercel.json` (old Vercel site) rewrite to the Render-hosted backend (same-origin, so the cookies work).
 
 ## Backend architecture
 

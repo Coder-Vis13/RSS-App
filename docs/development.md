@@ -43,7 +43,7 @@ Create `Frontend/.env` so the dev server can reach the backend:
 VITE_API_URL=http://localhost:3000
 ```
 
-Production builds ignore `VITE_API_URL` and call `/api`, which `Frontend/vercel.json` rewrites to the hosted backend.
+Production builds ignore `VITE_API_URL` and call `/api`, which `render.yaml` (Render) and `Frontend/vercel.json` (Vercel) rewrite to the hosted backend.
 
 ## Prepare the database
 

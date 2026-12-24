@@ -1,0 +1,19 @@
+# Render Blueprint for the frontend only. The backend (rss-backend) is managed in the Render dashboard.
+services:
+  - type: web
+    name: readarchive
+    runtime: static
+    repo: https://github.com/Coder-Vis13/RSS-App
+    branch: main
+    rootDir: Frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: ./dist
+    routes:
+      # Same-origin proxy to the backend, so the auth and demo cookies work.
+      - type: rewrite
+        source: /api/*
+        destination: https://rss-backend-pvkq.onrender.com/*
+      # Client-side routing fallback.
+      - type: rewrite
+        source: /*
+        destination: /index.html
