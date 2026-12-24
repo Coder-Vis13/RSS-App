@@ -10,5 +10,8 @@ process.env.REFRESH_TOKEN_SECRET ||= 'readarchive-test-refresh-secret';
 process.env.DEMO_BASELINE_EMAIL = 'demo-baseline@readarchive.local';
 
 vi.mock('../src/utils/categorizer', () => ({
+  CATEGORIZATION_BATCH_SIZE: 5,
+  categorizeItemsBatch: vi.fn().mockResolvedValue({ failedItemIds: [] }),
   enqueueCategorization: vi.fn().mockResolvedValue(undefined),
+  isAICategorizationEnabled: () => true,
 }));

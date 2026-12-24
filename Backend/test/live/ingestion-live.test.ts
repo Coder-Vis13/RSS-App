@@ -61,13 +61,13 @@ const websiteDiscoveryCases = [
     name: 'YourStory',
     url: 'https://yourstory.com/',
   },
-  {
-    name: 'Times of India',
-    url: 'https://timesofindia.indiatimes.com/',
-  },
 ];
 
 const directFeedCases = [
+  {
+    name: 'BBC News RSS',
+    url: 'https://feeds.bbci.co.uk/news/rss.xml',
+  },
   {
     name: 'NASA RSS',
     url: 'https://www.nasa.gov/feed/',

@@ -23,9 +23,9 @@ afterEach(() => {
 });
 
 describe('classifySourceUrl', () => {
-  it('classifies the demo websites, podcast, and Reddit source with other feed URLs', async () => {
+  it('classifies the demo website, feed and podcast, and Reddit source with other feed URLs', async () => {
     expect(classifySourceUrl('https://yourstory.com/')).toBe('website');
-    expect(classifySourceUrl('https://timesofindia.indiatimes.com/')).toBe('website');
+    expect(classifySourceUrl('https://feeds.bbci.co.uk/news/rss.xml')).toBe('direct-feed');
     expect(
       classifySourceUrl(
         'https://podcasts.apple.com/in/podcast/the-daily-brief/id1754694834'

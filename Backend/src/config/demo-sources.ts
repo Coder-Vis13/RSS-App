@@ -19,8 +19,8 @@ export const DEMO_SOURCES: readonly DemoSource[] = [
     url: 'https://podcasts.apple.com/in/podcast/the-daily-brief/id1754694834',
   },
   {
-    name: 'Times of India',
-    url: 'https://timesofindia.indiatimes.com/',
+    name: 'BBC News',
+    url: 'https://feeds.bbci.co.uk/news/rss.xml',
   },
 ];
 
