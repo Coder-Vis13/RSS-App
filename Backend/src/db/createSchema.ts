@@ -1,4 +1,5 @@
 import type { QueryResult } from 'pg';
+import { ensureItemSourceDateIndex } from './migrations/ensure-item-source-date-index';
 
 export type SchemaQuery = <T extends object = Record<string, unknown>>(
   text: string,
@@ -124,4 +125,6 @@ CREATE TABLE IF NOT EXISTS user_source (
     CREATE INDEX IF NOT EXISTS demo_session_expires_at_idx
       ON demo_session (expires_at);
   `);
+
+  await ensureItemSourceDateIndex(query);
 };

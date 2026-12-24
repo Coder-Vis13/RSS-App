@@ -9,6 +9,7 @@
     "db:migrate-demo": "ts-node scripts/migrate-demo.ts",
     "db:migrate-folder-ownership": "ts-node scripts/migrate-folder-ownership.ts",
     "db:migrate-user-source-cascade": "ts-node scripts/migrate-user-source-cascade.ts",
+    "db:migrate-item-date-index": "ts-node scripts/migrate-item-date-index.ts",
     "db:seed-demo": "ts-node scripts/seed-demo.ts",
     "start": "node dist/server.js",
     "dev": "nodemon src/server.ts",

@@ -8,6 +8,7 @@ import {
   userFeedItems,
 } from '../../src/models/items.model';
 import { DEMO_ITEMS_PER_SOURCE } from '../../src/config/demo-sources';
+import { ensureItemSourceDateIndex } from '../../src/db/migrations/ensure-item-source-date-index';
 import { folderItems } from '../../src/models/folders.model';
 import { getSourceItems } from '../../src/models/sources.model';
 import { createFolder, createSource, createUser } from '../helpers/fixtures';
@@ -190,5 +191,58 @@ describe('demo per-source item limit', () => {
     );
     expectFifteenPerSource(await readItems(demoUserId, 'all', true));
     expect(await readItems(regularUserId, 'all', false)).toHaveLength(40);
+  });
+
+  it('leaves read articles out without replacing them with older ones', async () => {
+    const { demoUserId, blogSourceId } = await createItemLimitFixture();
+    await testQuery(
+      `INSERT INTO user_item_metadata (user_id, item_id, read_time)
+       SELECT $1, item_id, NOW()
+       FROM item
+       WHERE source_id = $2
+         AND title IN ('blog item 1', 'blog item 2')`,
+      [demoUserId, blogSourceId],
+    );
+
+    const items = await getSourceItems(demoUserId, blogSourceId, 'all', true);
+
+    expect(items.map((item) => item.title)).toEqual(
+      Array.from({ length: 13 }, (_, index) => `blog item ${index + 3}`),
+    );
+  });
+
+  it('keeps the most recently added articles when dates tie at the limit', async () => {
+    const { demoUserId, blogSourceId } = await createItemLimitFixture();
+    await testQuery(
+      `UPDATE item SET pub_date = NOW() - INTERVAL '3 days' WHERE source_id = $1`,
+      [blogSourceId],
+    );
+
+    const items = await getSourceItems(demoUserId, blogSourceId, 'all', true);
+
+    // The fixture adds item 1 first and item 20 last, so 6 to 20 are the newest rows.
+    expect(items.map((item) => item.title).sort()).toEqual(
+      Array.from({ length: 15 }, (_, index) => `blog item ${index + 6}`).sort(),
+    );
+  });
+
+  it('has the latest-items index in new databases and can add it twice to old ones', async () => {
+    const indexDefinitions = async (): Promise<string[]> => {
+      const result = await testQuery<{ indexdef: string }>(
+        `SELECT indexdef FROM pg_indexes WHERE indexname = 'item_source_id_pub_date_idx'`,
+      );
+      return result.rows.map((row) => row.indexdef);
+    };
+    const expected = [
+      expect.stringContaining('(source_id, pub_date DESC, item_id DESC)'),
+    ];
+
+    expect(await indexDefinitions()).toEqual(expected);
+
+    await testQuery('DROP INDEX item_source_id_pub_date_idx');
+    await ensureItemSourceDateIndex(testQuery);
+    await ensureItemSourceDateIndex(testQuery);
+
+    expect(await indexDefinitions()).toEqual(expected);
   });
 });

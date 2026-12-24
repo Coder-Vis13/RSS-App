@@ -55,6 +55,7 @@ npm run db:init
 npm run db:migrate-demo
 npm run db:migrate-folder-ownership
 npm run db:migrate-user-source-cascade
+npm run db:migrate-item-date-index
 ```
 
 To populate the demo, create the baseline user and load the sources in `src/config/demo-sources.ts`:
