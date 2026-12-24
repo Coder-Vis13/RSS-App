@@ -1,11 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
-import { BlocklistProvider } from '../../src/context/blocklistContext';
-import FeedPage from '../../src/pages/FeedPage';
-import FolderPage from '../../src/pages/FolderPage';
-import SourcePage from '../../src/pages/SourcePage';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import * as service from '../../src/services/user.service';
+import { article, deferred, openPage, type Article } from '../helpers/itemPages';
 
 vi.mock('../../src/auth', () => ({
   DEMO_BLOCKLIST_STORAGE_KEY: 'readarchive-demo-blocklist',
@@ -28,50 +24,8 @@ vi.mock('../../src/services/user.service', () => ({
 const REFRESH_DELAY = 2000;
 const MAX_REFRESHES = 30;
 
-const article = (id: number, overrides = {}) => ({
-  item_id: id,
-  title: `Article ${id}`,
-  link: `https://articles.test/${id}`,
-  description: '',
-  pub_date: '2025-01-02T00:00:00.000Z',
-  source_name: 'Test source',
-  source_id: 1,
-  is_save: false,
-  feed_type: 'rss' as const,
-  categories: [],
-  is_categorized: false,
-  ...overrides,
-});
-type Article = ReturnType<typeof article>;
-
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (reason: Error) => void;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
-}
-
 const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 const settle = () => advance(0);
-
-function openPage(path: string) {
-  return render(
-    <BlocklistProvider>
-      <MemoryRouter initialEntries={[path]}>
-        <Link to="/sources/2">Go to source 2</Link>
-        <Link to="/folders/2">Go to folder 2</Link>
-        <Routes>
-          <Route path="/feed" element={<FeedPage />} />
-          <Route path="/sources/:sourceId" element={<SourcePage />} />
-          <Route path="/folders/:folderId" element={<FolderPage />} />
-        </Routes>
-      </MemoryRouter>
-    </BlocklistProvider>,
-  );
-}
 
 const articleLink = (id: number) => screen.queryByRole('link', { name: `Article ${id}` });
 const bookmark = (id: number) =>

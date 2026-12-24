@@ -58,6 +58,11 @@ export default function AppHeader(props: AppHeaderProps) {
   const { sidebarOpen, setSidebarOpen } = useSidebar();
   const timeFilterDisabled =
     props.timeFilterDisabled ?? props.filtersDisabled;
+  const activeCategory =
+    props.selectedCategory === "All" ? null : props.selectedCategory;
+  const categoryLabel = activeCategory
+    ? `Category: ${activeCategory}`
+    : "Category";
 
   const {
     blocklist,
@@ -169,7 +174,7 @@ export default function AppHeader(props: AppHeaderProps) {
                   disabled={props.filtersDisabled}
                   className="flex items-center text-md hover:bg-[var(--light-grey)] hover:text-[var(--accent)] focus:outline-none focus:ring-0 focus-visible:ring-0"
                 >
-                  Category
+                  {categoryLabel}
                   <ChevronDown className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
@@ -348,7 +353,7 @@ export default function AppHeader(props: AppHeaderProps) {
                         variant="ghost"
                         size="icon"
                         aria-label="Open filters"
-                        disabled={timeFilterDisabled}
+                        disabled={timeFilterDisabled && props.filtersDisabled}
                         className="h-8 w-8 shrink-0 hover:bg-[var(--light-grey)] sm:h-9 sm:w-9 lg:hidden"
                       >
                         <SlidersHorizontal className="h-5 w-5" />
@@ -420,6 +425,16 @@ export default function AppHeader(props: AppHeaderProps) {
           </TooltipProvider>
         </div>
       </div>
+
+      {/* On small screens the category filter is inside the closed filter sheet */}
+      {activeCategory && (
+        <p
+          data-testid="mobile-active-category"
+          className="truncate px-4 pb-2 text-sm text-[var(--accent)] lg:hidden"
+        >
+          {categoryLabel}
+        </p>
+      )}
     </div>
   );
 }

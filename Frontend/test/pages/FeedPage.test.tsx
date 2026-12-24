@@ -116,7 +116,7 @@ describe('FeedPage', () => {
     await waitFor(() => expect(screen.queryByText('Science article')).not.toBeInTheDocument());
     expect(getItemsByCategory).toHaveBeenCalledWith(17, 'Technology', 'all');
 
-    await user.click(screen.getByRole('button', { name: 'Category' }));
+    await user.click(screen.getByRole('button', { name: 'Category: Technology' }));
     expect(screen.getByRole('menuitem', { name: 'Technology' })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Science' })).toBeInTheDocument();
   });

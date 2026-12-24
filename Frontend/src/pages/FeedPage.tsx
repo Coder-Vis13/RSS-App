@@ -55,6 +55,10 @@ export default function FeedPage() {
     return "all";
   });
 
+  /** The feed type and time range that `allCategories` and `hasItemsForFeedType` describe. */
+  const [categoriesView, setCategoriesView] = useState<string | null>(null);
+  const currentView = `${feedType}:${selectedTime}`;
+
   const userId = getAuthUserId();
   if (!userId) {
     return null;
@@ -72,6 +76,7 @@ export default function FeedPage() {
     return {
       items,
       onShown: () => {
+        setCategoriesView(`${feedType}:${selectedTime}`);
         const itemsOfType = allItems.filter((i) => i.feed_type === feedType);
         setHasItemsForFeedType(itemsOfType.length > 0);
         setAllCategories(
@@ -141,7 +146,10 @@ export default function FeedPage() {
           selectedTime={selectedTime}
           setSelectedTime={setSelectedTime}
           onMarkAllRead={handleMarkAsReadFeed}
-          filtersDisabled={loading || !hasItemsForFeedType}
+          // Stays usable while a picked category loads, but not while its choices are out of date.
+          filtersDisabled={
+            !hasItemsForFeedType || (loading && categoriesView !== currentView)
+          }
           timeFilterDisabled={loading}
           markAllReadDisabled={loading || filteredFeedItems.length === 0}
         />
