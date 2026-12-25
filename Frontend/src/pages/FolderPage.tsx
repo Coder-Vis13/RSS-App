@@ -34,6 +34,13 @@ interface FolderItems {
 export default function FolderPage() {
   const { folderId } = useParams<{ folderId: string }>();
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
+  // Another folder starts with all categories. Resetting while rendering, not in an
+  // effect, means the old category is never shown for the new folder.
+  const [categoryFolderId, setCategoryFolderId] = useState(folderId);
+  if (folderId !== categoryFolderId) {
+    setCategoryFolderId(folderId);
+    setSelectedCategory("All");
+  }
   const [selectedTime, setSelectedTime] = useState<
     "all" | "today" | "week" | "month"
   >(() => {

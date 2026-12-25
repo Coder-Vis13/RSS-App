@@ -3,6 +3,7 @@ import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { BlocklistProvider } from '../../src/context/blocklistContext';
 import FeedPage from '../../src/pages/FeedPage';
 import FolderPage from '../../src/pages/FolderPage';
+import SavedPage from '../../src/pages/SavedPage';
 import SourcePage from '../../src/pages/SourcePage';
 
 export const article = (id: number, overrides = {}) => ({
@@ -31,7 +32,7 @@ export function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-/** Renders the feed, source or folder page at `path`. Mock auth and the user service first. */
+/** Renders the feed, saved, source or folder page at `path`. Mock auth and the user service first. */
 export function openPage(path: string) {
   return render(
     <BlocklistProvider>
@@ -40,6 +41,7 @@ export function openPage(path: string) {
         <Link to="/folders/2">Go to folder 2</Link>
         <Routes>
           <Route path="/feed" element={<FeedPage />} />
+          <Route path="/saved" element={<SavedPage />} />
           <Route path="/sources/:sourceId" element={<SourcePage />} />
           <Route path="/folders/:folderId" element={<FolderPage />} />
         </Routes>

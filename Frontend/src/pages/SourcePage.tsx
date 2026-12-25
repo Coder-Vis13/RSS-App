@@ -37,6 +37,15 @@ export default function SourcePage() {
   const { sourceId } = useParams<{ sourceId: string }>();
   const location = useLocation();
 
+  const [selectedCategory, setSelectedCategory] = useState<string>("All");
+  // Another source starts with all categories. Resetting while rendering, not in an
+  // effect, means the old category is never shown for the new source.
+  const [categorySourceId, setCategorySourceId] = useState(sourceId);
+  if (sourceId !== categorySourceId) {
+    setCategorySourceId(sourceId);
+    setSelectedCategory("All");
+  }
+
   const userId = getAuthUserId();
   if (!userId) {
     return null;
@@ -58,7 +67,6 @@ export default function SourcePage() {
     }
     return "all";
   });
-  const [selectedCategory, setSelectedCategory] = useState<string>("All");
 
   useEffect(() => {
     const fromNav = (location.state as { feedType?: "rss" | "podcast" } | null)

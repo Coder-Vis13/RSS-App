@@ -44,6 +44,10 @@ export default function SavedPage() {
     return "all";
   });
 
+  /** The feed type and time range that `allCategories` and `hasItemsForFeedType` describe. */
+  const [categoriesView, setCategoriesView] = useState<string | null>(null);
+  const currentView = `${feedType}:${selectedTime}`;
+
   const userId = getAuthUserId();
   if (!userId) {
     return null;
@@ -53,13 +57,13 @@ export default function SavedPage() {
   useEffect(() => {
     if (!userId) return;
 
+    // Set once the visitor has picked something else, so a slow reply can't replace it.
+    let outdated = false;
+
     const fetchSavedItems = async () => {
       setLoading(true);
       try {
         const allData = await allSavedItems(userId, selectedTime);
-        setHasItemsForFeedType(
-          allData.some((item: SavedItems) => item.feed_type === feedType),
-        );
         let data;
 
         if (selectedCategory === "All") {
@@ -72,7 +76,12 @@ export default function SavedPage() {
           );
         }
 
+        if (outdated) return;
         setSavedItems(data);
+        setCategoriesView(`${feedType}:${selectedTime}`);
+        setHasItemsForFeedType(
+          allData.some((item: SavedItems) => item.feed_type === feedType),
+        );
 
         const uniqueCategories: string[] = Array.from(
           new Set(
@@ -88,12 +97,17 @@ export default function SavedPage() {
         setAllCategories(uniqueCategories);
       } catch (err) {
         console.error("Failed to load saved items:", err);
+        // Don't leave the previous choice's articles under the new category.
+        if (!outdated) setSavedItems([]);
       } finally {
-        setLoading(false);
+        if (!outdated) setLoading(false);
       }
     };
 
     fetchSavedItems();
+    return () => {
+      outdated = true;
+    };
   }, [userId, selectedCategory, selectedTime, feedType]);
 
   useEffect(() => {
@@ -139,7 +153,9 @@ export default function SavedPage() {
         selectedTime={selectedTime}
         setSelectedTime={setSelectedTime}
         onMarkAllRead={handleMarkAllReadSaved}
-        filtersDisabled={!hasItemsForFeedType}
+        filtersDisabled={
+          !hasItemsForFeedType || (loading && categoriesView !== currentView)
+        }
         timeFilterDisabled={loading}
         markAllReadDisabled={!hasItemsForFeedType || filteredSavedItems.length === 0}
       />

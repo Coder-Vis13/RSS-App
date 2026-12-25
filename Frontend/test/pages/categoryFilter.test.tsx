@@ -13,6 +13,8 @@ vi.mock('../../src/auth', () => ({
 vi.mock('../../src/services/user.service', () => ({
   userFeedItems: vi.fn(),
   getItemsByCategory: vi.fn(),
+  allSavedItems: vi.fn(),
+  getSavedItemsByCategory: vi.fn(),
   getSourceItems: vi.fn(),
   folderItems: vi.fn(),
   markItemRead: vi.fn(),
@@ -61,6 +63,7 @@ beforeEach(() => {
   sessionStorage.clear();
   for (const fn of Object.values(service)) vi.mocked(fn).mockReset();
   vi.mocked(service.userFeedItems).mockResolvedValue([tech, science]);
+  vi.mocked(service.allSavedItems).mockResolvedValue([tech, science]);
   vi.mocked(service.getSourceItems).mockResolvedValue([tech, science]);
   vi.mocked(service.folderItems).mockResolvedValue([tech, science]);
   vi.mocked(service.getItemsByCategory).mockImplementation(async (_user, name) =>
@@ -183,5 +186,96 @@ describe('category filter while a feed reply is on its way', () => {
 
     await act(async () => slow.resolve([tech, { ...science, feed_type: 'podcast' as never }]));
     expect(screen.getByRole('button', { name: 'Category' })).toBeEnabled();
+  });
+});
+
+describe('category filter on the saved page', () => {
+  it('ignores an earlier reply that arrives while the latest choice loads', async () => {
+    await openLoadedPage('/saved');
+    const slowTech = deferred<Article[]>();
+    const slowScience = deferred<Article[]>();
+    vi.mocked(service.getSavedItemsByCategory)
+      .mockReturnValueOnce(slowTech.promise)
+      .mockReturnValueOnce(slowScience.promise);
+    await pick('Technology');
+    await pick('Science');
+
+    await act(async () => slowTech.resolve([tech]));
+    expect(shownArticles()).toEqual([]);
+    expect(screen.getByText('Loading saved items...')).toBeInTheDocument();
+
+    await act(async () => slowScience.resolve([science]));
+    expect(shownArticles()).toEqual(['Science article']);
+  });
+
+  it('keeps the latest results when the earlier reply arrives last', async () => {
+    await openLoadedPage('/saved');
+    const slowTech = deferred<Article[]>();
+    vi.mocked(service.getSavedItemsByCategory)
+      .mockReturnValueOnce(slowTech.promise)
+      .mockResolvedValueOnce([science]);
+    await pick('Technology');
+    await pick('Science');
+    await vi.waitFor(() => expect(shownArticles()).toEqual(['Science article']));
+
+    await act(async () => slowTech.resolve([tech]));
+    expect(shownArticles()).toEqual(['Science article']);
+  });
+
+  it('does not show the previous articles when a category fails to load', async () => {
+    const logError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await openLoadedPage('/saved');
+    vi.mocked(service.getSavedItemsByCategory).mockRejectedValueOnce(new Error('offline'));
+    await pick('Science');
+
+    await vi.waitFor(() => expect(logError).toHaveBeenCalled());
+    expect(shownArticles()).toEqual([]);
+    expect(screen.getByRole('button', { name: 'Category: Science' })).toBeEnabled();
+    logError.mockRestore();
+  });
+
+  it('does not offer the old categories while podcasts load', async () => {
+    const user = userEvent.setup();
+    await openLoadedPage('/saved');
+    const slow = deferred<Article[]>();
+    vi.mocked(service.allSavedItems).mockReturnValueOnce(slow.promise);
+    await user.click(screen.getByRole('button', { name: 'Blogs & Articles' }));
+    await user.click(screen.getByRole('menuitem', { name: /Podcasts/ }));
+    expect(screen.getByRole('button', { name: 'Category' })).toBeDisabled();
+
+    await act(async () => slow.resolve([{ ...science, feed_type: 'podcast' as never }]));
+    expect(screen.getByRole('button', { name: 'Category' })).toBeEnabled();
+  });
+
+  it('keeps a saved article in the list after it is opened', async () => {
+    await openLoadedPage('/saved');
+    await userEvent.setup().click(screen.getByRole('link', { name: 'Technology article' }));
+    expect(service.markItemRead).toHaveBeenCalledWith(17, 1);
+    expect(shownArticles()).toHaveLength(2);
+  });
+});
+
+describe.each([
+  { page: 'source', path: '/sources/1', other: 'Go to source 2', request: () => vi.mocked(service.getSourceItems) },
+  { page: 'folder', path: '/folders/1', other: 'Go to folder 2', request: () => vi.mocked(service.folderItems) },
+])('moving to another $page with a category picked', ({ path, other, request }) => {
+  it('goes back to all categories at once and keeps the time range', async () => {
+    const user = userEvent.setup();
+    await openLoadedPage(path);
+    await user.click(screen.getByRole('button', { name: 'All Time' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Today' }));
+    await screen.findByRole('link', { name: 'Technology article' });
+    await pick('Technology');
+    expect(shownArticles()).toEqual(['Technology article']);
+
+    const next = deferred<Article[]>();
+    request().mockReturnValueOnce(next.promise);
+    await user.click(screen.getByRole('link', { name: other }));
+    expect(screen.getByText('Loading...')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Category' })).toBeInTheDocument();
+    expect(request()).toHaveBeenLastCalledWith(17, 2, 'today');
+
+    await act(async () => next.resolve([science]));
+    expect(shownArticles()).toEqual(['Science article']);
   });
 });
