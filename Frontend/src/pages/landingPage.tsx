@@ -28,8 +28,10 @@ export default function App() {
   // const [user, setUser] = useState<any>(null);
   const [name, setName] = useState("");
   const [isStartingDemo, setIsStartingDemo] = useState(false);
+  const [isAuthenticating, setIsAuthenticating] = useState(false);
 
   async function handleAuth() {
+    setIsAuthenticating(true);
     try {
       if (mode === "signup") {
         await signUp(name, email, password);
@@ -41,6 +43,7 @@ export default function App() {
       setShowAuthModal(false);
       window.location.href = "/feed";
     } catch {
+      setIsAuthenticating(false);
       alert("Authentication failed. Please check credentials and try again.");
     }
   }
@@ -87,10 +90,10 @@ export default function App() {
           <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-(navyblue)">
             ReadArchive
           </h1>
-          <nav className="flex items-center gap-5 sm:gap-6">
+          <nav className="flex items-center gap-2 sm:gap-6">
             <a
               href="#workflow"
-              className="text-sm font-medium text-gray-600 hover:text-(navyblue) transition-colors"
+              className="hidden sm:inline text-sm font-medium text-gray-600 hover:text-(navyblue) transition-colors"
             >
               Features
             </a>
@@ -102,7 +105,7 @@ export default function App() {
                     setMode("signup");
                     setShowAuthModal(true);
                   }}
-                  className="rounded-xl bg-(navyblue) px-4 py-2 text-sm font-medium text-(beige) shadow-sm"
+                  className="rounded-xl bg-(navyblue) px-3 py-2 whitespace-nowrap sm:px-4 text-sm font-medium text-(beige) shadow-sm"
                 >
                   Create Account
                 </button>
@@ -112,7 +115,7 @@ export default function App() {
                     setMode("login");
                     setShowAuthModal(true);
                   }}
-                  className="rounded-xl border border-black/10 bg-white px-4 py-2 text-sm font-medium text-(navyblue) shadow-sm"
+                  className="rounded-xl border border-black/10 bg-white px-3 py-2 whitespace-nowrap sm:px-4 text-sm font-medium text-(navyblue) shadow-sm"
                 >
                   Sign In
                 </button>
@@ -120,7 +123,7 @@ export default function App() {
             ) : (
               <button
                 onClick={handleLogout}
-                className="rounded-xl bg-red-500 px-4 py-2 text-sm font-medium text-white shadow-sm"
+                className="rounded-xl bg-red-500 px-3 py-2 whitespace-nowrap sm:px-4 text-sm font-medium text-white shadow-sm"
               >
                 Log Out
               </button>
@@ -345,62 +348,70 @@ export default function App() {
                 : "Welcome back! Access your personalized feed and continue where you left off."}
             </p>
 
-            <div className="flex flex-col gap-5">
-              {/* Name Field */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleAuth();
+              }}
+            >
+              <div className="flex flex-col gap-5">
+                {/* Name Field */}
 
-              {mode === "signup" && (
+                {mode === "signup" && (
+                  <div className="flex flex-col">
+                    <label className="mb-2 text-sm text-gray-500 font-medium">
+                      Your name
+                    </label>
+                    <input
+                      type="text"
+                      className="w-full p-4 border border-black/10 rounded-2xl focus:outline-none focus:ring-2 focus:ring-(--navyblue)/30"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      required
+                    />
+                  </div>
+                )}
+                {/* Email Field */}
                 <div className="flex flex-col">
                   <label className="mb-2 text-sm text-gray-500 font-medium">
-                    Your name
+                    Enter your email address
                   </label>
                   <input
-                    type="text"
-                    className="w-full p-4 border border-black/10 rounded-2xl focus:outline-none focus:ring-2 focus:ring-(--navyblue)/30"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    type="email"
+                    className="w-full p-4 border border-black/10 rounded-2xl focus:outline-none focus:ring-2 focus:ring-(--navyblue)/30 focus:border-(--navyblue)/30"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     required
+                    autoComplete="new-email"
                   />
                 </div>
-              )}
-              {/* Email Field */}
-              <div className="flex flex-col">
-                <label className="mb-2 text-sm text-gray-500 font-medium">
-                  Enter your email address
-                </label>
-                <input
-                  type="email"
-                  className="w-full p-4 border border-black/10 rounded-2xl focus:outline-none focus:ring-2 focus:ring-(--navyblue)/30 focus:border-(--navyblue)/30"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  autoComplete="new-email"
-                />
+
+                {/* Password Field */}
+                <div className="flex flex-col">
+                  <label className="mb-2 text-sm text-gray-500 font-medium">
+                    {mode === "signup"
+                      ? "Create a secure password"
+                      : "Enter your password"}
+                  </label>
+                  <input
+                    type="password"
+                    className="w-full p-4 border border-black/10 rounded-2xl focus:outline-none focus:ring-2 focus:ring-(--navyblue)/30 focus:border-(--navyblue)/30"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    autoComplete="new-password"
+                  />
+                </div>
               </div>
 
-              {/* Password Field */}
-              <div className="flex flex-col">
-                <label className="mb-2 text-sm text-gray-500 font-medium">
-                  {mode === "signup"
-                    ? "Create a secure password"
-                    : "Enter your password"}
-                </label>
-                <input
-                  type="password"
-                  className="w-full p-4 border border-black/10 rounded-2xl focus:outline-none focus:ring-2 focus:ring-(--navyblue)/30 focus:border-(--navyblue)/30"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  autoComplete="new-password"
-                />
-              </div>
-            </div>
-
-            <Button
-              className="w-full mt-6 h-11 rounded-2xl"
-              onClick={handleAuth}
-            >
-              {mode === "signup" ? "Create Account" : "Sign In"}
-            </Button>
+              <Button
+                type="submit"
+                className="w-full mt-6 h-11 rounded-2xl"
+                disabled={isAuthenticating}
+              >
+                {mode === "signup" ? "Create Account" : "Sign In"}
+              </Button>
+            </form>
 
             <p className="text-sm text-center mt-4 text-gray-600">
               {mode === "signup" ? (

@@ -736,44 +736,54 @@ export default function SidebarLayout({
         onOpenChange={setCreateFolderDialogOpen}
       >
         <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <div className="flex items-center gap-2 mb-4">
-              {activeSourceId && (
-                <button
-                  onClick={() => {
-                    setCreateFolderDialogOpen(false);
-                    setAddToFolderOpen(true);
-                  }}
-                  className="rounded-md p-1 hover:bg-(--light-grey) focus:outline-none"
-                  aria-label="Back"
-                >
-                  <ChevronLeft className="h-4 w-4 text-(--sidebar-foreground)" />
-                </button>
-              )}
+          <form
+            className="grid gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleCreateFolder();
+            }}
+          >
+            <DialogHeader>
+              <div className="flex items-center gap-2 mb-4">
+                {activeSourceId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCreateFolderDialogOpen(false);
+                      setAddToFolderOpen(true);
+                    }}
+                    className="rounded-md p-1 hover:bg-(--light-grey) focus:outline-none"
+                    aria-label="Back"
+                  >
+                    <ChevronLeft className="h-4 w-4 text-(--sidebar-foreground)" />
+                  </button>
+                )}
+              </div>
+              <DialogTitle>Create New Folder</DialogTitle>
+            </DialogHeader>
+
+            <div className="space-y-4">
+              <Input
+                value={folderName}
+                onChange={(e) => setFolderName(e.target.value)}
+                placeholder="Folder name"
+              />
             </div>
-            <DialogTitle>Create New Folder</DialogTitle>
-          </DialogHeader>
 
-          <div className="space-y-4">
-            <Input
-              value={folderName}
-              onChange={(e) => setFolderName(e.target.value)}
-              placeholder="Folder name"
-            />
-          </div>
-
-          <DialogFooter className="flex justify-end gap-2">
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setCreateFolderDialogOpen(false);
-                setFolderName("");
-              }}
-            >
-              Cancel
-            </Button>
-            <Button onClick={handleCreateFolder}>Create</Button>
-          </DialogFooter>
+            <DialogFooter className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setCreateFolderDialogOpen(false);
+                  setFolderName("");
+                }}
+              >
+                Cancel
+              </Button>
+              <Button type="submit">Create</Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
 

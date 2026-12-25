@@ -51,7 +51,13 @@ export function AddSourceDialog({
           </div>
         ) : (
           /* FORM STATE */
-          <>
+          <form
+            className="grid gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleAdd();
+            }}
+          >
             <DialogHeader>
               <DialogTitle>
                 Add {feedType === "rss" ? "Feed" : "Podcast"}
@@ -68,12 +74,12 @@ export function AddSourceDialog({
             />
 
             <DialogFooter className="flex justify-end gap-2">
-              <Button variant="ghost" onClick={onClose}>
+              <Button type="button" variant="ghost" onClick={onClose}>
                 Cancel
               </Button>
-              <Button onClick={handleAdd}>Add</Button>
+              <Button type="submit">Add</Button>
             </DialogFooter>
-          </>
+          </form>
         )}
       </DialogContent>
     </Dialog>

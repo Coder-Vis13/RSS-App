@@ -30,30 +30,39 @@ export function RenameFolderDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Rename folder</DialogTitle>
-        </DialogHeader>
+        <form
+          className="grid gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleRenameFolder();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>Rename folder</DialogTitle>
+          </DialogHeader>
 
-        <Input
-          value={folderName}
-          onChange={(e) => setFolderName(e.target.value)}
-          placeholder="Folder name"
-          autoFocus
-        />
+          <Input
+            value={folderName}
+            onChange={(e) => setFolderName(e.target.value)}
+            placeholder="Folder name"
+            autoFocus
+          />
 
-        {renameError && <p className="text-sm text-red-500">{renameError}</p>}
+          {renameError && <p className="text-sm text-red-500">{renameError}</p>}
 
-        <DialogFooter className="flex justify-end gap-2">
-          <Button
-            variant="ghost"
-            onClick={() => {
-              resetState();
-            }}
-          >
-            Cancel
-          </Button>
-          <Button onClick={handleRenameFolder}>Rename</Button>
-        </DialogFooter>
+          <DialogFooter className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                resetState();
+              }}
+            >
+              Cancel
+            </Button>
+            <Button type="submit">Rename</Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

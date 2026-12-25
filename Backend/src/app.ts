@@ -8,6 +8,12 @@ import cookieParser from 'cookie-parser';
 export const createApp = () => {
   const app = express();
 
+  // Render's proxies sit in front of the app, so without this req.ip is a proxy's
+  // address and all visitors share one demo-session limit. The number of proxies
+  // isn't documented, so this takes the first X-Forwarded-For entry. A client can
+  // fake that entry: don't use req.ip for anything security-critical.
+  app.set('trust proxy', true);
+
   app.use(corsHandler);
   app.use(express.json());
   app.use(cookieParser());

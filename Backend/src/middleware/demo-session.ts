@@ -8,6 +8,8 @@ import {
 import { verifyJWT } from './verifyJWT';
 
 const DEMO_SESSION_CREATION_LIMIT = 5;
+// Across all visitors, because the per-visitor limit relies on an address that can be faked.
+const DEMO_SESSION_CREATION_TOTAL_LIMIT = 100;
 const DEMO_SESSION_CREATION_WINDOW_MS = 10 * 60 * 1000;
 const DEMO_SOURCE_ADD_LIMIT = 5;
 
@@ -17,6 +19,7 @@ interface RateLimitEntry {
 }
 
 const demoSessionCreationAttempts = new Map<string, RateLimitEntry>();
+const demoSessionCreationTotal = new Map<string, RateLimitEntry>();
 const demoSourceAdditions = new Map<string, RateLimitEntry>();
 
 function consumeRateLimit(
@@ -45,12 +48,19 @@ export function limitDemoSessionCreation(
   next: NextFunction
 ): void {
   const clientKey = req.ip ?? req.socket.remoteAddress ?? 'unknown';
-  const allowed = consumeRateLimit(
-    demoSessionCreationAttempts,
-    clientKey,
-    DEMO_SESSION_CREATION_LIMIT,
-    DEMO_SESSION_CREATION_WINDOW_MS
-  );
+  const allowed =
+    consumeRateLimit(
+      demoSessionCreationAttempts,
+      clientKey,
+      DEMO_SESSION_CREATION_LIMIT,
+      DEMO_SESSION_CREATION_WINDOW_MS
+    ) &&
+    consumeRateLimit(
+      demoSessionCreationTotal,
+      'all',
+      DEMO_SESSION_CREATION_TOTAL_LIMIT,
+      DEMO_SESSION_CREATION_WINDOW_MS
+    );
 
   if (!allowed) {
     res.status(429).json({ message: 'Too many demo sessions. Please try again later.' });
