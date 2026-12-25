@@ -106,7 +106,7 @@ export default function FeedPage() {
 
   const handleMarkAsReadFeed = async () => {
     try {
-      if (feedItems.length === 0) await markUserFeedItemsRead(userId);
+      await markUserFeedItemsRead(userId);
       await reload();
     } catch (err) {
       console.error("Failed to mark all as read:", err);

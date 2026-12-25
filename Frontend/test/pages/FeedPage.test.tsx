@@ -5,6 +5,7 @@ import { BlocklistProvider } from '../../src/context/blocklistContext';
 import FeedPage from '../../src/pages/FeedPage';
 import {
   getItemsByCategory,
+  markUserFeedItemsRead,
   saveItem,
   userFeedItems,
 } from '../../src/services/user.service';
@@ -72,6 +73,7 @@ describe('FeedPage', () => {
     vi.mocked(userFeedItems).mockReset();
     vi.mocked(getItemsByCategory).mockReset();
     vi.mocked(saveItem).mockReset();
+    vi.mocked(markUserFeedItemsRead).mockReset();
     vi.mocked(userFeedItems).mockResolvedValue(articles);
     vi.mocked(getItemsByCategory).mockResolvedValue([]);
     vi.mocked(saveItem).mockResolvedValue(undefined);
@@ -154,5 +156,42 @@ describe('FeedPage', () => {
     expect(await screen.findByText('Gardening update')).toBeInTheDocument();
     expect(screen.queryByText('Rocket launch update')).not.toBeInTheDocument();
     expect(screen.queryByText('Science article')).not.toBeInTheDocument();
+  });
+
+  const markAllReadButton = () =>
+    document.querySelector('.lucide-check-check')!.closest('button')!;
+
+  it('marks all articles as read on the server and removes them from the list', async () => {
+    // Like the server, returns only unread articles.
+    let unread = articles;
+    vi.mocked(userFeedItems).mockImplementation(async () => unread);
+    vi.mocked(markUserFeedItemsRead).mockImplementation(async () => {
+      unread = [];
+    });
+    const user = userEvent.setup();
+    renderFeedPage();
+
+    await screen.findByText('Technology article');
+    await user.click(markAllReadButton());
+
+    expect(await screen.findByAltText('Empty Feed')).toBeInTheDocument();
+    expect(screen.queryByText('Technology article')).not.toBeInTheDocument();
+    expect(markUserFeedItemsRead).toHaveBeenCalledTimes(1);
+    expect(markUserFeedItemsRead).toHaveBeenCalledWith(17);
+  });
+
+  it('keeps the articles on screen when marking them as read fails', async () => {
+    const logError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(markUserFeedItemsRead).mockRejectedValue(new Error('offline'));
+    const user = userEvent.setup();
+    renderFeedPage();
+
+    await screen.findByText('Technology article');
+    await user.click(markAllReadButton());
+
+    await waitFor(() => expect(logError).toHaveBeenCalled());
+    expect(screen.getByText('Technology article')).toBeInTheDocument();
+    expect(screen.getByText('Science article')).toBeInTheDocument();
+    logError.mockRestore();
   });
 });
